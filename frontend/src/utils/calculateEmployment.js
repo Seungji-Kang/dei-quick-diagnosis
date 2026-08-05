@@ -15,9 +15,11 @@ export function calculateMandatoryEmployment(companyType, totalEmployees, disabl
   const gap = Math.max(0, requiredCount - disabledEmployees);
   const monthlyLevy = gap * MONTHLY_LEVY_PER_PERSON;
   const annualLevy = monthlyLevy * 12;
+  const actualRate = totalEmployees > 0 ? disabledEmployees / totalEmployees : 0;
 
   return {
     rate,
+    actualRate,
     requiredCount,
     gap,
     monthlyLevy,

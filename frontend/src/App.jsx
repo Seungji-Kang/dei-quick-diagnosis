@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import "./theme.css";
 import ChatbotMain from "./ChatbotMain";
 import DiagnosisChat from "./DiagnosisChat";
 import AnalyzingScreen from "./AnalyzingScreen";
@@ -64,7 +65,7 @@ function App() {
           onSendMessage={handleSendMessage}
         />
       )}
-      {view === "chat" && <DiagnosisChat onComplete={handleDiagnosisComplete} />}
+      {view === "chat" && <DiagnosisChat onComplete={handleDiagnosisComplete} onExit={() => setView('intro')} />}
       {view === "analyzing" && <AnalyzingScreen onDone={handleAnalyzingDone} />}
       {view === "result" && <ResultReport report={report} onRestart={handleRestart} />}
       {message && view === "intro" && (

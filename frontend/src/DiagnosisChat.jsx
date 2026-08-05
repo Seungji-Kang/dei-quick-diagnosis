@@ -24,11 +24,12 @@ function formatAnswer(step, value) {
   return value;
 }
 
-export default function DiagnosisChat({ onComplete }) {
+export default function DiagnosisChat({ onComplete, onExit }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [multiSelected, setMultiSelected] = useState([]);
   const [textValue, setTextValue] = useState('');
+  const [selectedSingle, setSelectedSingle] = useState(null);
   const [finished, setFinished] = useState(false);
   const scrollRef = useRef(null);
 
@@ -50,9 +51,22 @@ export default function DiagnosisChat({ onComplete }) {
     return calculateMandatoryEmployment(answers.companyType, total, disabled);
   }, [answers.companyType, answers.totalEmployees, answers.disabledEmployees]);
 
+  function goBack() {
+  if (stepIndex === 0) {
+    onExit?.(); // App.jsx에서 view를 'intro'로 바꾸는 콜백
+    return;
+  }
+  
+  setTextValue('');
+  setMultiSelected([]);
+  setSelectedSingle(null);
+  setStepIndex((i) => i - 1);
+  }
+
   function advance() {
     setTextValue('');
     setMultiSelected([]);
+    setSelectedSingle(null);
     setStepIndex((i) => {
       const next = i + 1;
       if (next >= STEPS.length) setFinished(true);
@@ -83,7 +97,10 @@ export default function DiagnosisChat({ onComplete }) {
   return (
     <div className="diag-page">
       <div className="diag-phone">
-        <div className="progress-area">
+        <div className="progress-area">  
+          <button className="back-btn" onClick={goBack} aria-label="이전으로">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M15 18l-6-6 6-6" /></svg>
+          </button>
           <div className="progress-top">
             <span className="progress-section-label">{sectionLabel(currentStep?.section)}</span>
             <span className="progress-count">
@@ -100,26 +117,21 @@ export default function DiagnosisChat({ onComplete }) {
           </div>
         </div>
 
-        <div className="chat-scroll" ref={scrollRef}>
-          {STEPS.slice(0, stepIndex).map((step) => (
-            <HistoryRow key={step.id} step={step} answers={answers} />
-          ))}
+        <div className="wizard-body" ref={scrollRef}>
 
-          {!finished && currentStep && (
-            <div className="bubble-row bot">
-              {currentStep.type === 'summary' ? (
-                <SummaryBubble result={summaryResult} companyType={answers.companyType} />
-              ) : (
-                <div className="bubble bot">{currentStep.question}</div>
-              )}
-            </div>
+          {!finished && currentStep?.type !== 'summary' && currentStep && (
+            <h2 className="wizard-question">
+              {currentStep.question}
+            </h2>
+          )}
+  
+          {!finished && currentStep?.type === 'summary' && (
+            <SummaryBubble result={summaryResult} companyType={answers.companyType} />
           )}
 
           {finished && (
-            <div className="bubble-row bot">
-              <div className="bubble bot">
+            <div className="done-message">
                 모든 질문에 답변해주셨어요! 🎉{'\n'}잠시 후 AI가 진단 결과를 정리해드릴게요.
-              </div>
             </div>
           )}
         </div>
@@ -128,13 +140,29 @@ export default function DiagnosisChat({ onComplete }) {
           {finished && <div className="done-box">답변이 모두 저장되었어요</div>}
 
           {!finished && currentStep?.type === 'single' && (
-            <div className="option-list">
-              {currentStep.options.map((opt) => (
-                <button key={opt} className="option-btn" onClick={() => commitAnswer(opt)}>
-                  {opt}
+            <>
+              <div className="option-list">
+                {currentStep.options.map((opt) => (
+                  <button
+                    key={opt}
+                    className={`option-btn ${selectedSingle === opt ? 'selected' : ''}`}
+                    onClick={() => setSelectedSingle(opt)}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+
+              <div className="confirm-row">
+                <button
+                  className="primary-btn"
+                  disabled={!selectedSingle}
+                  onClick={() => commitAnswer(selectedSingle)}
+               >
+                  확인
                 </button>
-              ))}
-            </div>
+              </div>
+            </>
           )}
 
           {!finished && currentStep?.type === 'multi' && (
@@ -191,29 +219,6 @@ export default function DiagnosisChat({ onComplete }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function HistoryRow({ step, answers }) {
-  if (step.type === 'summary') {
-    const total = Number(answers.totalEmployees);
-    const disabled = Number(answers.disabledEmployees);
-    const result = calculateMandatoryEmployment(answers.companyType, total, disabled);
-    return (
-      <div className="bubble-row bot">
-        <SummaryBubble result={result} companyType={answers.companyType} />
-      </div>
-    );
-  }
-  return (
-    <>
-      <div className="bubble-row bot">
-        <div className="bubble bot">{step.question}</div>
-      </div>
-      <div className="bubble-row user">
-        <div className="bubble user">{formatAnswer(step, answers[step.id])}</div>
-      </div>
-    </>
   );
 }
 

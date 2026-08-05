@@ -29,6 +29,7 @@ class MandatoryEmployment(BaseModel):
     totalEmployees: int
     disabledEmployees: int
     rate: float
+    actualRate: float
     requiredCount: int
     gap: int
     annualLevy: int

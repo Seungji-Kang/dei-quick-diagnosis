@@ -1,26 +1,19 @@
 .analyzing-page {
-  --bg-page: #EEF1F5;
-  --primary: #0F298F;
-  --accent: #FF7F00;
-  --text-primary: #14201D;
-  --text-muted: #8A9691;
-  --border: #DCE3DF;
-
-  font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--bg-page);
   display: flex;
   justify-content: center;
-  padding: 48px 16px;
+  padding: 32px 16px;
   min-height: 100vh;
 }
 
 .analyzing-phone {
-  width: 390px;
-  height: 820px;
+  width: 100%;
+  max-width: 760px;
+  height: calc(100vh - 64px);
   background: #FBFCFB;
-  border-radius: 36px;
+  border-radius: 20px;
   border: 1px solid #D7DED9;
-  box-shadow: 0 24px 60px rgba(20, 32, 29, 0.14);
+  box-shadow: 0 16px 40px rgba(20, 32, 29, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;

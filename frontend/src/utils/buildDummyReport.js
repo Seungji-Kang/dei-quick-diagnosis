@@ -82,6 +82,7 @@ export function buildDummyReport(answers, companyName = '귀사') {
       totalEmployees: total,
       disabledEmployees: disabled,
       rate: mandatory.rate,
+      actualRate: mandatory.actualRate,
       requiredCount: mandatory.requiredCount,
       gap: mandatory.gap,
       annualLevy: mandatory.annualLevy,

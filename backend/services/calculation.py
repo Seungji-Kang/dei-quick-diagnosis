@@ -12,9 +12,11 @@ def calculate_mandatory_employment(company_type: str, total_employees: int, disa
     gap = max(0, required_count - disabled_employees)
     monthly_levy = gap * MONTHLY_LEVY_PER_PERSON
     annual_levy = monthly_levy * 12
+    actual_rate = disabled_employees / total_employees if total_employees > 0 else 0
 
     return {
         "rate": rate,
+        "actualRate": actual_rate,
         "requiredCount": required_count,
         "gap": gap,
         "monthlyLevy": monthly_levy,

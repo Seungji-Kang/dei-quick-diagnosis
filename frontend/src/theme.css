@@ -1,0 +1,55 @@
+:root {
+  --bg-page: #EEF1F5;
+  --primary: #0F298F;
+  --primary-light: #1E3CA6;
+  --accent: #FF7F00;
+  --accent-dark: #DB6C00;
+  --text-primary: #14201D;
+  --text-secondary: #5C6B66;
+  --text-muted: #8A9691;
+  --card-white: #FFFFFF;
+  --border: #DCE3DF;
+  --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
+/* 데스크톱 화면 공통 - 브라우저 전체 폭을 쓰되, 실제 콘텐츠는 읽기 좋은 폭으로 가운데 정렬 */
+.page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+  border-bottom: 1px solid var(--border);
+  background: #fff;
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.brand-mark img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
