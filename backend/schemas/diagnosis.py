@@ -23,6 +23,11 @@ class Overview(BaseModel):
     diagnosisDate: str
     grade: Literal["A", "B", "C", "D"]
     summary: str
+    totalScore: int
+
+class DimensionScore(BaseModel):
+    name: str
+    score: int
 
 
 class MandatoryEmployment(BaseModel):
@@ -54,6 +59,7 @@ class RoadmapItem(BaseModel):
 class DiagnosisReport(BaseModel):
     overview: Overview
     mandatoryEmployment: MandatoryEmployment
+    dimensions: List[DimensionScore]
     issues: List[str]
     recommendations: List[Recommendation]
     matchedPrograms: List[Program]

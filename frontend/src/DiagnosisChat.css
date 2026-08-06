@@ -16,7 +16,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 64px);
+  min-height: calc(100vh - 64px);
 }
 
 /* 상단 진행률 영역 */
@@ -82,7 +82,11 @@
 
 
 .bubble.summary {
-  background: var(--primary);
+  background: linear-gradient(
+  135deg,
+  #2f6fa5 0%,
+  #3f87be 100%
+);
   color: #F4F8F6;
   border-radius: 20px;
   padding: 28px 26px;
@@ -91,8 +95,8 @@
 }
 
 .bubble.summary .summary-title {
-  font-weight: 800;
-  font-size: 14px;
+  font-weight: 700;
+  font-size: 27px;
   margin-bottom: 8px;
   color: #fff;
 }
@@ -100,8 +104,8 @@
 .bubble.summary .summary-row {
   display: flex;
   justify-content: space-between;
-  font-size: 12.5px;
-  padding: 4px 0;
+  font-size: 20px;
+  padding: 12px 0;
   color: #DCE7E2;
 }
 
@@ -211,7 +215,7 @@
   border: none;
   border-radius: 14px;
   padding: 14px;
-  font-size: 14.5px;
+  font-size: 17px;
   font-weight: 700;
   cursor: pointer;
 }

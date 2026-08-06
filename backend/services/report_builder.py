@@ -1,7 +1,13 @@
 from datetime import date
 
 from schemas.diagnosis import DiagnosisAnswers, DiagnosisReport
-from services.calculation import calculate_mandatory_employment, calculate_grade, format_krw
+from services.calculation import (
+    calculate_mandatory_employment,
+    calculate_grade,
+    format_krw,
+    calculate_dimensions,
+    calculate_total_score,
+)
 from services.llm_opinion import generate_ai_opinion
 from rag.rag_prompt import generate_rag_sections
 
@@ -13,6 +19,8 @@ def build_dummy_report(answers: DiagnosisAnswers) -> DiagnosisReport:
     mandatory = calculate_mandatory_employment(
         answers.companyType, answers.totalEmployees, answers.disabledEmployees
     )
+    dimensions = calculate_dimensions(answers, mandatory)
+    total_score = calculate_total_score(dimensions)
     grade = calculate_grade(mandatory["gap"])
 
     missing_facility_issue = "해당 없음" in answers.facilities or len(answers.facilities) == 0
@@ -52,7 +60,7 @@ def build_dummy_report(answers: DiagnosisAnswers) -> DiagnosisReport:
             {
                 "category": "근무환경 개선",
                 "items": (
-                    ["편의시설(경사로, 장애인화장실 등) 우선 확충", "보조공학기기 지원 신청 검토"]
+                    ["편의시설(휠체어 경사로, 장애인화장실 등) 우선 확충", "보조공학기기 지원 신청 검토"]
                     if missing_facility_issue
                     else ["현재 편의시설 유지·보완", "보조공학기기 추가 지원 검토"]
                 ),
@@ -93,6 +101,7 @@ def build_dummy_report(answers: DiagnosisAnswers) -> DiagnosisReport:
             "diagnosisDate": date.today().isoformat(),
             "grade": grade,
             "summary": summary_text,
+            "totalScore": total_score,
         },
         mandatoryEmployment={
             "totalEmployees": answers.totalEmployees,
@@ -103,9 +112,12 @@ def build_dummy_report(answers: DiagnosisAnswers) -> DiagnosisReport:
             "gap": mandatory["gap"],
             "annualLevy": mandatory["annualLevy"],
         },
+        dimensions=dimensions,
         issues=issues,
         recommendations=recommendations,
         matchedPrograms=matched_programs,
         roadmap=roadmap,
         aiOpinion=ai_opinion,
     )
+
+

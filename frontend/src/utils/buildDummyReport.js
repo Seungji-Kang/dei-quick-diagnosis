@@ -42,7 +42,7 @@ export function buildDummyReport(answers, companyName = '귀사') {
     {
       category: '근무환경 개선',
       items: missingFacilityIssue
-        ? ['편의시설(경사로, 장애인화장실 등) 우선 확충', '보조공학기기 지원 신청 검토']
+        ? ['편의시설(휠체어 경사로, 장애인화장실 등) 우선 확충', '보조공학기기 지원 신청 검토']
         : ['현재 편의시설 유지·보완', '보조공학기기 추가 지원 검토'],
     },
     {

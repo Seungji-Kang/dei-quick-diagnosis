@@ -52,7 +52,7 @@ export const QUESTIONS = [
     section: 'environment',
     type: 'multi',
     question: '현재 갖추고 있는 장애인 편의시설을 모두 선택해주세요.',
-    options: ['엘리베이터', '자동문', '장애인 화장실', '경사로', '직업생활상담원', '해당 없음'],
+    options: ['엘리베이터', '자동문', '장애인 화장실', '휠체어 경사로', '직업생활상담원', '해당 없음'],
   },
   {
     id: 'atmosphere',

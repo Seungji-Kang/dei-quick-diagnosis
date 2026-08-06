@@ -1,4 +1,7 @@
 from constants.employment import MANDATORY_RATE, MONTHLY_LEVY_PER_PERSON
+from constants.employment import (
+    FACILITY_OPTIONS, USED_SERVICE_OPTIONS, ATMOSPHERE_SCORE, FUTURE_PLAN_SCORE,
+) 
 
 
 def calculate_mandatory_employment(company_type: str, total_employees: int, disabled_employees: int) -> dict:
@@ -39,3 +42,29 @@ def calculate_grade(gap: int) -> str:
     if gap <= 5:
         return "C"
     return "D"
+
+def calculate_dimensions(answers, mandatory: dict) -> list:
+    employment_score = min(100, round((mandatory["actualRate"] / mandatory["rate"]) * 100)) if mandatory["rate"] > 0 else 0
+
+    selected_facilities = [f for f in answers.facilities if f in FACILITY_OPTIONS]
+    infra_score = round(len(selected_facilities) / len(FACILITY_OPTIONS) * 100)
+
+    atmosphere_score = ATMOSPHERE_SCORE.get(answers.atmosphere, 40)
+    effort_score = FUTURE_PLAN_SCORE.get(answers.futurePlan, 40)
+
+    selected_services = [s for s in answers.usedServices if s in USED_SERVICE_OPTIONS]
+    usage_score = round(len(selected_services) / len(USED_SERVICE_OPTIONS) * 100)
+
+    return [
+        {"name": "의무고용현황", "score": employment_score},
+        {"name": "고용환경 인프라", "score": infra_score},
+        {"name": "조직분위기", "score": atmosphere_score},
+        {"name": "채용노력도", "score": effort_score},
+        {"name": "공단서비스 활용도", "score": usage_score},
+    ]
+
+
+def calculate_total_score(dimensions: list) -> int:
+    if not dimensions:
+        return 0
+    return round(sum(d["score"] for d in dimensions) / len(dimensions))

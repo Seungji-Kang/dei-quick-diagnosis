@@ -18,7 +18,9 @@ export default function ChatbotMain({ onStartDiagnosis, onSendMessage }) {
       <div className="intro-shell">
         <div className="intro-left">
           <h1 className="hero-headline">
-            <span className="hero-highlight">AI 장애인 고용</span> 진단 시스템
+            <span className="hero-ai">AI</span> 장애인 고용
+            <br />
+            진단 시스템
           </h1>
           <p className="hero-subtitle">
             우리 회사의 장애인 고용 역량을 5분이면 진단해볼 수 있어요.

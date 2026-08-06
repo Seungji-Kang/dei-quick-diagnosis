@@ -1,18 +1,17 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  RadialBarChart, RadialBar, PolarAngleAxis,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ResponsiveContainer,
+  BarChart, Bar, CartesianGrid, Cell, PolarAngleAxis, PolarGrid, PolarRadiusAxis,
+  Radar, RadarChart, RadialBar, RadialBarChart,
+  ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import { Coins, Building2, Wrench, BookOpen, Users, ShieldCheck, ChevronRight } from 'lucide-react';
+import { ArrowRight, BookOpen, Building2, ChevronDown, Coins, FileDown, RotateCcw, ShieldCheck, Sparkles, Users, Wrench } from 'lucide-react';
 import { formatKRW } from './utils/calculateEmployment';
 import './ResultReport.css';
 
+const AVG_RATE_PLACEHOLDER = 3.2;
+const GAUGE_MAX = 10;
 
-// ⚠️ 동종업계 평균 고용률 — 아직 실제 통계 데이터 연동 전이라 자리표시(placeholder) 값입니다.
-const INDUSTRY_AVG_RATE_PLACEHOLDER = 0.032;
-const GAUGE_SCALE_MAX = 10; // 도넛게이지 상한(%) - 고용률이 보통 0~10% 사이라 10을 100%로 잡음
-
-function getProgramIcon(name) {
+function programIcon(name = '') {
   if (name.includes('장려금')) return Coins;
   if (name.includes('시설') || name.includes('설비')) return Building2;
   if (name.includes('보조') || name.includes('기기') || name.includes('장비')) return Wrench;
@@ -20,241 +19,136 @@ function getProgramIcon(name) {
   if (name.includes('지원인') || name.includes('컨설팅') || name.includes('상담')) return Users;
   return ShieldCheck;
 }
+function gradeOf(score) {
+  if (score === null) return { label: '진단 완료', tone: 'neutral' };
+  if (score >= 80) return { label: '안정 단계', tone: 'success' };
+  if (score >= 60) return { label: '성장 단계', tone: 'warning' };
+  return { label: '개선 필요', tone: 'danger' };
+}
+function normalizeDimensions(report) {
+  const raw = report.dimensions || report.dimensionScores || report.overview?.dimensions || [];
+  return raw.map((item) => ({
+    name: item.name || item.title || item.category || '진단 영역',
+    score: Number(item.score ?? item.value ?? 0),
+    status: item.status || (Number(item.score ?? item.value ?? 0) >= 80 ? '강점' : Number(item.score ?? item.value ?? 0) >= 60 ? '보통' : '개선 필요'),
+    summary: item.summary || item.description || item.comment || '',
+  }));
+}
 
 export default function ResultReport({ report, onRestart }) {
+  const [editingName, setEditingName] = useState(true);
+  const [companyName, setCompanyName] = useState(report?.overview?.companyName || '귀사');
+  const [selectedOnce, setSelectedOnce] = useState(false);
+
   if (!report) return null;
-  const { overview, mandatoryEmployment, issues, recommendations, matchedPrograms, roadmap, aiOpinion } = report;
-  const [companyName, setCompanyName] = useState(
-    overview.companyName || '귀사'
-  );
 
-const [editingName, setEditingName] = useState(true);
-  const actualRatePct = mandatoryEmployment.actualRate * 100;
-  const mandatoryRatePct = mandatoryEmployment.rate * 100;
-  const gapPct = mandatoryRatePct - actualRatePct;
-  const meetsRequirement = mandatoryEmployment.gap <= 0;
+  const { overview = {}, mandatoryEmployment = {}, issues = [], recommendations = [], matchedPrograms = [], roadmap = [], aiOpinion = '' } = report;
+  const actualRate = Number(mandatoryEmployment.actualRate || 0) * 100;
+  const mandatoryRate = Number(mandatoryEmployment.rate || 0) * 100;
+  const gap = Math.max(0, Number(mandatoryEmployment.gap || 0));
+  const meets = Number(mandatoryEmployment.gap || 0) <= 0;
+  const totalScoreRaw = overview.totalScore ?? report.totalScore ?? report.score ?? null;
+  const totalScore = totalScoreRaw === null || totalScoreRaw === undefined ? null : Number(totalScoreRaw);
+  const grade = gradeOf(totalScore);
+  const dimensions = normalizeDimensions(report);
+  const sortedRoadmap = useMemo(() => [...roadmap].sort((a, b) => Number(b.priority || 0) - Number(a.priority || 0)), [roadmap]);
+  const strongest = dimensions.length ? [...dimensions].sort((a, b) => b.score - a.score)[0] : null;
+  const weakest = dimensions.length ? [...dimensions].sort((a, b) => a.score - b.score)[0] : null;
+  const firstAction = sortedRoadmap[0];
+  const gaugeData = [{ value: Math.min(actualRate, GAUGE_MAX), fill: 'var(--brand-500)' }];
+  const levyData = [{ name: '현재', levy: Number(mandatoryEmployment.annualLevy || 0) }, { name: '개선 후', levy: 0 }];
 
-  const gaugeData = [{ value: Math.min(actualRatePct, GAUGE_SCALE_MAX), fill: 'var(--accent)' }];
+  return <div className="report-page">
+    <header className="page-topbar"><div className="topbar-inner">
+      <div className="report-meta">
+        {editingName ? <input className="company-input" value={companyName} autoFocus onFocus={(e) => {
+  if (!selectedOnce && companyName === '귀사') {
+    e.target.select();
+    setSelectedOnce(true);
+  }
+}} onChange={(e) => setCompanyName(e.target.value)} onBlur={() => setEditingName(false)} onKeyDown={(e) => e.key === 'Enter' && setEditingName(false)} /> : <button className="company-name" type="button" onClick={() => setEditingName(true)} title="회사명 수정">{companyName}</button>}
+        <span>·</span><span>진단일 {overview.diagnosisDate || '-'}</span>
+      </div>
+      <div className="header-actions"><button className="pdf-button" type="button" disabled title="추후 연동 예정"><FileDown size={16} /> PDF 저장</button><button className="restart-button" type="button" onClick={onRestart}><RotateCcw size={16} /> 다시 진단</button></div>
+    </div></header>
 
-  const simulationData = [
-    { name: '현재', 부담금: mandatoryEmployment.annualLevy },
-    { name: '부족인원 전원 채용 시', 부담금: 0 },
-  ];
+    <main className="report-shell">
+      <section className="hero-card">
+        <div><span className={`grade-badge grade-badge--${grade.tone}`}>{grade.label}</span><h1>{companyName}의 장애인 고용 역량은 {' '}
+  <span className={`hero-grade-highlight hero-grade-highlight--${grade.tone}`}>
+    {grade.label}
+  </span>
+  입니다.
+</h1><p>{overview.summary || '진단 결과를 기반으로 현재 고용 여건과 우선 개선 과제를 안내합니다.'}</p></div>
+        <div className="score-box"><span>종합 점수</span><strong>{totalScore === null ? '-' : totalScore}<em>/ 100점</em></strong><small>진단 항목 종합 결과</small></div>
+      </section>
 
-  const sortedRoadmap = [...roadmap].sort((a, b) => b.priority - a.priority);
+      <Title number="1" title="의무고용 현황" />
+      <section className="employment-section">
+        <div className="rate-card"><span>장애인 고용률</span><div className="gauge"><ResponsiveContainer width="100%" height={164}><RadialBarChart cx="50%" cy="50%" innerRadius="72%" outerRadius="100%" barSize={13} data={gaugeData} startAngle={90} endAngle={-270}><PolarAngleAxis type="number" domain={[0, GAUGE_MAX]} tick={false} /><RadialBar background dataKey="value" cornerRadius={20} /></RadialBarChart></ResponsiveContainer><b>{actualRate.toFixed(2)}%</b></div><small>동종업계 평균 {AVG_RATE_PLACEHOLDER}% <i>· 예시 수치</i></small></div>
+        <div className="stat-grid"><Stat label="상시근로자 수" value={`${mandatoryEmployment.totalEmployees ?? 0}명`} /><Stat label="장애인 고용인원" value={`${mandatoryEmployment.disabledEmployees ?? 0}명`} /><Stat label="의무고용인원" value={`${mandatoryEmployment.requiredCount ?? 0}명`} /><Stat label="의무고용률 대비" value={`${meets ? '+' : '-'}${Math.abs(mandatoryRate - actualRate).toFixed(2)}%p`} tone={meets ? 'success' : 'warning'} /><Stat label="고용 상태" value={meets ? '기준 충족' : `${gap}명 추가 필요`} tone={meets ? 'success' : 'warning'} /><Stat label="예상 연간 부담금" value={formatKRW(Number(mandatoryEmployment.annualLevy || 0))} tone="muted" /></div>
+      </section>
 
+      <Title number="2" title="핵심 요약 KPI" description="현재 결과를 가장 빠르게 이해할 수 있는 세 가지 포인트입니다." />
+      <section className="kpi-grid"><Kpi label="강점 영역" value={strongest?.name || '영역별 점수 연동 필요'} description={strongest ? `${strongest.score}점 · ${strongest.summary || '강점으로 확인되었습니다.'}` : 'dimensions 또는 dimensionScores 데이터를 연결해 주세요.'} /><Kpi label="우선 개선" value={weakest?.name || issues[0] || '주요 개선 과제 확인'} description={weakest?.summary || '진단에서 확인된 과제를 우선 검토하세요.'} tone="warning" /><Kpi label="추천 실행" value={firstAction?.task || '직무 재설계 컨설팅'} description={firstAction?.effect || '실행 로드맵을 확인해 보세요.'} /></section>
+
+      <Title number="3" title="영역별 진단" description="각 영역의 점수와 상태를 통해 개선 우선순위를 확인하세요." />
+      <section className="report-card radar-section">
+  {dimensions.length ? (
+    <>
+      <ResponsiveContainer width="100%" height={320}>
+        <RadarChart data={dimensions} outerRadius="72%">
+          <PolarGrid stroke="var(--border)" />
+          <PolarAngleAxis dataKey="name" tick={{ fontSize: 13, fill: 'var(--sub)' }} />
+          <PolarRadiusAxis angle={90} domain={[0, 100]} tickCount={5} tick={{ fontSize: 10, fill: 'var(--muted)' }} />
+          <Radar name="현 수준" dataKey="score" stroke="var(--brand-500)" fill="var(--brand-500)" fillOpacity={0.35} />
+        </RadarChart>
+      </ResponsiveContainer>
+      <div className="dimension-notes">
+        {dimensions.map((item) => (
+          <div className="dimension-note" key={item.name}>
+            <span className={`status status--${item.status === '강점' ? 'success' : item.status === '개선 필요' ? 'danger' : 'warning'}`}>{item.status}</span>
+            <strong>{item.name}</strong>
+            <b>{item.score}점</b>
+          </div>
+        ))}
+      </div>
+    </>
+  ) : (
+    <div className="empty">영역별 진단 데이터가 아직 연결되지 않았습니다.</div>
+  )}
+</section>
+
+      <Title number="4" title="종합 의견" />
+      <section className="ai-analysis"><Analysis label="현재 상태" value={overview.summary || grade.label} /><Analysis label="주요 원인" value={issues.slice(0, 2).join(' · ') || '진단 세부 항목을 바탕으로 분석 중입니다.'} /><Analysis label="기대 효과" value={firstAction?.effect || '우선 과제를 실행하면 의무고용률 개선과 부담금 절감 효과를 기대할 수 있습니다.'} /><Analysis label="근거·참고 제도" value={matchedPrograms.slice(0, 2).map((p) => p.name).join(' · ') || '맞춤형 지원제도 정보를 확인해 보세요.'} /><div className="ai-opinion"><Sparkles size={20} /><p>{aiOpinion || 'AI 종합 의견이 여기에 표시됩니다.'}</p></div></section>
+
+      <Title number="5" title="우선 실행 로드맵" />
+      <section className="roadmap">{sortedRoadmap.map((item, index) => <div className="roadmap-step" key={`${item.task}-${index}`}><span>STEP {index + 1}</span><h3>{item.task}</h3><p>{item.effect}</p>{index < sortedRoadmap.length - 1 && <ArrowRight className="roadmap-arrow" size={20} />}</div>)}</section>
+
+      <Title number="6" title="맞춤 지원제도 및 상담" description="추천 제도를 확인하고 전문가 상담으로 다음 단계를 시작하세요." />
+      <section className="program-grid">{matchedPrograms.map((program, index) => { const Icon = programIcon(program.name); return <article className="program-card" key={`${program.name}-${index}`}><div><Icon size={21} /></div><h3>{program.name}</h3><p>{program.description}</p></article>; })}</section>
+      <section className="consult-cta"><div><span>맞춤형 고용 컨설팅</span><h2>진단 결과를 실제 변화로 연결해 보세요.</h2><p>전문가와 함께 직무 발굴, 채용, 근로환경 개선 방안을 구체화할 수 있습니다.</p></div><button type="button" disabled title="추후 연동 예정">전문 컨설팅 신청하기 <ArrowRight size={18} /></button></section>
+    </main>
+  </div>;
+}
+function Title({ number, title, description }) {
   return (
-    <div className="report-page">
-      <header className="page-topbar">
-        <div className="brand-mark">AI 간편진단서</div>
-        <button className="report-icon-btn" onClick={onRestart} aria-label="다시 진단하기">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 12a9 9 0 1 1 3 6.7" />
-            <path d="M3 12V6m0 6h6" />
-          </svg>
-          다시 진단하기
-        </button>
-      </header>
+    <div className="section-title">
+      <b className="section-title__number">{number}</b>
 
-      <div className="report-shell">
-        <aside className="report-sidebar">
-          {editingName ? (
-  <input
-    className="sidebar-company-input"
-    value={companyName}
-    autoFocus
-    onChange={(e) => setCompanyName(e.target.value)}
-    onBlur={() => setEditingName(false)}
-    onKeyDown={(e) => {
-      if (e.key === 'Enter') {
-        setEditingName(false);
-      }
-    }}
-  />
-) : (
-  <div
-    className="sidebar-company editable"
-    onClick={() => setEditingName(true)}
-    title="클릭하여 회사명 수정"
-  >
-    {companyName || '귀사'}
-  </div>
-)}
-          <div className="sidebar-date">진단일 {overview.diagnosisDate}</div>
-          <div className="sidebar-summary">{overview.summary}</div>
-          <button className="report-primary-btn" disabled title="추후 연동 예정">
-            PDF로 저장하기
-          </button>
-        </aside>
+      <div className="section-title__content">
+        <h2 className="section-title__heading">{title}</h2>
 
-        <main className="report-main">
-          <SectionTitle num="1" title="핵심 진단 요약" />
-          {/* 요약 영역 - 도넛게이지 + 격차/부담금 카드 */}
-          <div className="hero-stats-grid">
-            <div className="hero-stat-card">
-              <div className="hero-stat-label">장애인 고용률</div>
-              <div className="gauge-wrap">
-                <ResponsiveContainer width="100%" height={150}>
-                  <RadialBarChart
-                    cx="50%" cy="50%" innerRadius="72%" outerRadius="100%"
-                    barSize={12} data={gaugeData} startAngle={90} endAngle={-270}
-                  >
-                    <PolarAngleAxis type="number" domain={[0, GAUGE_SCALE_MAX]} tick={false} />
-                    <RadialBar background dataKey="value" cornerRadius={20} />
-                  </RadialBarChart>
-                </ResponsiveContainer>
-                <div className="gauge-center">{actualRatePct.toFixed(2)}%</div>
-              </div>
-              <div className="hero-stat-note">동종업계 평균 {INDUSTRY_AVG_RATE_PLACEHOLDER * 100}% (예시 수치)</div>
-            </div>
-
-            <div className="hero-stat-card centered">
-              <div className="hero-stat-label">의무고용률 대비</div>
-              <div className={`gap-value ${meetsRequirement ? 'positive' : 'negative'}`}>
-                {meetsRequirement ? '+' : '-'}{Math.abs(gapPct).toFixed(2)}%p
-              </div>
-              <div className="gap-caption">{meetsRequirement ? '기준 충족' : '기준 미달'}</div>
-            </div>
-
-            <div className="hero-stat-card centered">
-              <div className="hero-stat-label">예상 연간 부담금</div>
-              <div className="hero-stat-value accent">{formatKRW(mandatoryEmployment.annualLevy)}</div>
-              <div className="gap-caption">부족인원 {mandatoryEmployment.gap}명 기준</div>
-            </div>
-          </div>
-
-          {/* 2. 의무고용 현황 분석 */}
-          <SectionTitle num="2" title="장애인 의무고용 현황 분석" />
-          <section className="report-card">
-            <div className="stat-grid">
-              <StatBox label="상시근로자 수" value={`${mandatoryEmployment.totalEmployees}명`} />
-              <StatBox label="장애인 고용인원" value={`${mandatoryEmployment.disabledEmployees}명`} />
-              <StatBox label="의무고용인원" value={`${mandatoryEmployment.requiredCount}명`} />
-            </div>
-          </section>
-
-          {/* 3. 주요 문제점 진단 */}
-          <SectionTitle num="3" title="주요 문제점 진단" />
-          <Accordion title={`문제점 ${issues.length}건`} defaultOpen>
-            <ul className="issue-list">
-              {issues.map((issue) => (
-                <li key={issue}>
-                  <span className="issue-dot">!</span>
-                  {issue}
-                </li>
-              ))}
-            </ul>
-          </Accordion>
-
-          {/* 4. 맞춤형 개선 방안 */}
-          <SectionTitle num="4" title="맞춤형 개선 방안" />
-          <div className="rec-grid">
-            {recommendations.map((rec, i) => (
-              <Accordion key={rec.category} title={`제안 ${i + 1}. ${rec.category}`} badge={`${rec.items.length}개`}>
-                <ul className="rec-list">
-                  {rec.items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </Accordion>
-            ))}
-          </div>
-
-          {/* 5. 채용 시 부담금 절감 시뮬레이션 */}
-          <SectionTitle num="5" title="채용 시 부담금 절감 시뮬레이션" />
-          <section className="report-card">
-            <p className="sim-caption">부족인원 {mandatoryEmployment.gap}명을 모두 채용했다고 가정했을 때의 부담금 변화예요.</p>
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={simulationData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 13, fill: 'var(--text-secondary)' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${(v / 10000).toFixed(0)}만`} />
-                <Tooltip formatter={(v) => formatKRW(v)} />
-                <Bar dataKey="부담금" radius={[8, 8, 0, 0]}>
-                  <Cell fill="#D14343" />
-                  <Cell fill="#1E8E5A" />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </section>
-
-          {/* 6. 우선 실행 로드맵 - 가로 스텝퍼 */}
-          <SectionTitle num="6" title="우선 실행 로드맵" />
-          <section className="report-card">
-            <div className="stepper">
-              {sortedRoadmap.map((r, i) => (
-                <div className="stepper-item" key={r.task}>
-                  <div className="stepper-step">
-                    <div className="stepper-badge">STEP {i + 1}</div>
-                    <div className="stepper-task">{r.task}</div>
-                    <div className="stepper-effect">{r.effect}</div>
-                  </div>
-                  {i < sortedRoadmap.length - 1 && (
-                    <ChevronRight className="stepper-arrow" size={22} />
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* 7. 종합 의견 */}
-          <SectionTitle num="7" title="종합 의견" />
-          <section className="report-card opinion-card">
-            <p>{aiOpinion}</p>
-          </section>
-
-          {/* 8. 활용 가능한 공단 지원제도 */}
-          <SectionTitle num="8" title="활용 가능한 공단 지원제도" />
-          <div className="program-grid">
-            {matchedPrograms.map((p) => {
-              const Icon = getProgramIcon(p.name);
-              return (
-                <section className="report-card program-card" key={p.name}>
-                  <div className="program-icon"><Icon size={20} /></div>
-                  <div className="program-name">{p.name}</div>
-                  <div className="program-desc">{p.description}</div>
-                </section>
-              );
-            })}
-          </div>
-        </main>
+        {description && (
+          <p className="section-title__description">
+            {description}
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
-function SectionTitle({ num, title }) {
-  return (
-    <div className="section-heading">
-      <span className="section-num">{num}</span>
-      {title}
-    </div>
-  );
-}
-
-function StatBox({ label, value, highlight }) {
-  return (
-    <div className={`stat-box ${highlight ? 'highlight' : ''}`}>
-      <div className="stat-label">{label}</div>
-      <div className="stat-value">{value}</div>
-    </div>
-  );
-}
-
-function Accordion({ title, badge, children, defaultOpen = false }) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <section className={`report-card accordion ${open ? 'open' : ''}`}>
-      <button className="accordion-header" onClick={() => setOpen((o) => !o)}>
-        <span className="accordion-title">{title}</span>
-        <span className="accordion-right">
-          {badge && <span className="accordion-badge">{badge}</span>}
-          <svg className="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        </span>
-      </button>
-      {open && <div className="accordion-body">{children}</div>}
-    </section>
-  );
-}
+function Stat({ label, value, tone = '' }) { return <div className={`stat stat--${tone}`}><span>{label}</span><strong>{value}</strong></div>; }
+function Kpi({ label, value, description, tone = '' }) { return <article className={`kpi kpi--${tone}`}><span>{label}</span><h3>{value}</h3><p>{description}</p></article>; }
+function Analysis({ label, value }) { return <div className="analysis-item"><span>{label}</span><p>{value}</p></div>; }
