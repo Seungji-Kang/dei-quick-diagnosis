@@ -6,6 +6,7 @@ import AnalyzingScreen from "./AnalyzingScreen";
 import ResultReport from "./ResultReport";
 import { buildDummyReport } from "./utils/buildDummyReport";
 
+const API_BASE_URL = "https://dei-quick-diagnosis.onrender.com";
 function App() {
   const [message, setMessage] = useState("");
   const [view, setView] = useState("intro"); // 'intro' | 'chat' | 'analyzing' | 'result'
@@ -13,7 +14,7 @@ function App() {
   const [report, setReport] = useState(null);
 
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/")
+    fetch(`${API_BASE_URL}/`)
       .then((res) => res.json())
       .then((data) => setMessage(data.message));
   }, []);
@@ -34,7 +35,7 @@ function App() {
 
   const handleAnalyzingDone = async () => {
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/diagnosis", {
+      const res = await fetch(`${API_BASE_URL}/api/diagnosis`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(answers),
