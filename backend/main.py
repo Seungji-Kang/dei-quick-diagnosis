@@ -7,7 +7,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://dei-quick-diagnosis-pv4kr3fht-seungji1.vercel.app"],
+    allow_origins=["https://dei-quick-diagnosis.vercel.app"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
