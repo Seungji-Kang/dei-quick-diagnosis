@@ -170,3 +170,41 @@
   text-indent: 0 !important;
 }
 
+@media print {
+  /* 인쇄에 불필요한 요소 숨기기 */
+  .page-topbar,
+  .report-primary-btn {
+    display: none !important;
+  }
+
+  /* 사이드바 sticky 해제 - 인쇄에서는 sticky가 이상하게 동작함 */
+  .report-sidebar {
+    position: static;
+  }
+
+  /* 2단 그리드도 인쇄에서는 세로로 - 가독성/페이지분할 위해 */
+  .report-shell {
+    grid-template-columns: 1fr;
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .report-page {
+    background: #fff;
+  }
+
+  /* 카드마다 페이지 중간에 잘리지 않게 */
+  .report-card,
+  .hero-stat-card {
+    break-inside: avoid;
+  }
+
+  /* 종합의견 파란 배경은 인쇄 시 잉크 낭비 + 대비 문제 있을 수 있어서 옅게 */
+  .opinion-card {
+    background: #F0F4F2 !important;
+    color: var(--text-primary) !important;
+  }
+  .opinion-card p {
+    color: var(--text-primary) !important;
+  }
+}

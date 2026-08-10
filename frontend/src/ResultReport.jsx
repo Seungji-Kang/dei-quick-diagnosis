@@ -69,7 +69,7 @@ export default function ResultReport({ report, onRestart }) {
 }} onChange={(e) => setCompanyName(e.target.value)} onBlur={() => setEditingName(false)} onKeyDown={(e) => e.key === 'Enter' && setEditingName(false)} /> : <button className="company-name" type="button" onClick={() => setEditingName(true)} title="회사명 수정">{companyName}</button>}
         <span>·</span><span>진단일 {overview.diagnosisDate || '-'}</span>
       </div>
-      <div className="header-actions"><button className="pdf-button" type="button" disabled title="추후 연동 예정"><FileDown size={16} /> PDF 저장</button><button className="restart-button" type="button" onClick={onRestart}><RotateCcw size={16} /> 다시 진단</button></div>
+      <div className="header-actions"><button className="pdf-button" type="button" onClick={() => window.print()}><FileDown size={16} /> PDF 저장</button><button className="restart-button" type="button" onClick={onRestart}><RotateCcw size={16} /> 다시 진단</button></div>
     </div></header>
 
     <main className="report-shell">

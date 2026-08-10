@@ -45,7 +45,7 @@ function App() {
     } catch (err) {
       // 백엔드가 꺼져있거나 응답 실패 시, 데모가 끊기지 않도록 프론트 더미 리포트로 대체
       console.error("진단 리포트 요청 실패, 더미 데이터로 대체합니다:", err);
-      setReport(buildDummyReport(answers, "OO주식회사"));
+      setReport(buildDummyReport(answers, "귀사"));
     } finally {
       setView("result");
     }

@@ -389,9 +389,5 @@
   }
   .hero-headline {
     font-size: 32px;
-  }
-  .fab-cta {
-    position: static;
-    margin-top: 24px;
-  }
+  }\
 }
