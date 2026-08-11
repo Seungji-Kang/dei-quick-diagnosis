@@ -4,16 +4,34 @@ from constants.employment import (
 ) 
 
 
+from constants.employment import (
+    MANDATORY_RATE,
+    LEVY_BASIS_FULL, LEVY_BASIS_MODERATE, LEVY_BASIS_LOW, LEVY_BASIS_VERY_LOW, LEVY_BASIS_ZERO,
+    LEVY_MIN_EMPLOYEES,
+)
+
 def calculate_mandatory_employment(company_type: str, total_employees: int, disabled_employees: int) -> dict:
-    """
-    의무고용 현황을 계산합니다.
-    ⚠️ frontend/src/utils/calculateEmployment.js 의 로직과 항상 동일하게 유지해야 합니다.
-    (지금은 프론트에서도 같은 계산을 하고 있는데, 이후 백엔드 계산값으로 완전히 대체할 예정)
-    """
     rate = MANDATORY_RATE.get(company_type, MANDATORY_RATE["민간기업"])
     required_count = int(total_employees * rate)  # 소수점 버림
     gap = max(0, required_count - disabled_employees)
-    monthly_levy = gap * MONTHLY_LEVY_PER_PERSON
+
+    # 부담금 신고 의무는 상시근로자 100인 이상 + 실제 부족인원이 있을 때만 발생
+    if total_employees < LEVY_MIN_EMPLOYEES or gap <= 0:
+        monthly_levy = 0
+    else:
+        fulfillment_ratio = disabled_employees / required_count if required_count > 0 else 0
+        if disabled_employees == 0:
+            basis = LEVY_BASIS_ZERO
+        elif fulfillment_ratio < 0.25:
+            basis = LEVY_BASIS_VERY_LOW
+        elif fulfillment_ratio < 0.5:
+            basis = LEVY_BASIS_LOW
+        elif fulfillment_ratio < 0.75:
+            basis = LEVY_BASIS_MODERATE
+        else:
+            basis = LEVY_BASIS_FULL
+        monthly_levy = gap * basis
+
     annual_levy = monthly_levy * 12
     actual_rate = disabled_employees / total_employees if total_employees > 0 else 0
 
