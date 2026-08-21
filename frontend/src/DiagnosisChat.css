@@ -64,6 +64,14 @@
   background: var(--accent);
 }
 
+.wizard-hint {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: -8px;
+  margin-bottom: 16px;
+}
+
 .wizard-question {
   font-size: 32px;
   font-weight: 700;
