@@ -120,14 +120,16 @@ export default function DiagnosisChat({ onComplete, onExit }) {
         <div className="wizard-body" ref={scrollRef}>
 
           {!finished && currentStep?.type !== 'summary' && currentStep && (
-            <h2 className="wizard-question">
-              {currentStep.question}
-            </h2>
-            {currentStep.id === 'disabledEmployees' && (
-              <p className="wizard-hint">(중증장애인 2배수)</p>
-            )}
-            </>
-          )}
+  <>
+    <h2 className="wizard-question">
+      {currentStep.question}
+    </h2>
+
+    {currentStep.id === 'disabledEmployees' && (
+      <p className="wizard-hint">(중증장애인 2배수)</p>
+    )}
+  </>
+)}
   
           {!finished && currentStep?.type === 'summary' && (
             <SummaryBubble result={summaryResult} companyType={answers.companyType} />
