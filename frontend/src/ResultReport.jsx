@@ -125,7 +125,7 @@ export default function ResultReport({ report, onRestart }) {
       <Title number="5" title="우선 실행 로드맵" />
       <section className="roadmap">{sortedRoadmap.map((item, index) => <div className="roadmap-step" key={`${item.task}-${index}`}><span>STEP {index + 1}</span><h3>{item.task}</h3><p>{item.effect}</p>{index < sortedRoadmap.length - 1 && <ArrowRight className="roadmap-arrow" size={20} />}</div>)}</section>
 
-      <Title number="6" title="맞춤 지원제도 및 상담" description="추천 제도를 확인하고 전문가 상담으로 다음 단계를 시작하세요." />
+      <Title number="6" title="맞춤 지원제도" description="추천 지원제도를 확인하세요." />
       <section className="program-grid">{matchedPrograms.map((program, index) => { const Icon = programIcon(program.name); return <article className="program-card" key={`${program.name}-${index}`}><div><Icon size={21} /></div><h3>{program.name}</h3><p>{program.description}</p></article>; })}</section>
       <section className="consult-cta"><div><span>맞춤형 고용 컨설팅</span><h2>진단 결과를 실제 변화로 연결해 보세요.</h2><p>전문가와 함께 직무 발굴, 채용, 근로환경 개선 방안을 구체화할 수 있습니다.</p></div><button type="button" disabled title="추후 연동 예정">전문 컨설팅 신청하기 <ArrowRight size={18} /></button></section>
     </main>
